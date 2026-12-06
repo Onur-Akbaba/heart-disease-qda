@@ -1,0 +1,38 @@
+{
+    "algoritma": "Quadratic Discriminant Analysis (QDA)",
+    "model_parametreleri": {
+        "priors": [
+            0.5,
+            0.5
+        ],
+        "reg_param": 0.9,
+        "store_covariance": true,
+        "tol": 0.0001
+    },
+    "metrikler": {
+        "Accuracy": 0.504,
+        "Precision": 0.1851,
+        "Recall": 0.435,
+        "F1 Score": 0.2597
+    },
+    "roc_auc": 0.4731,
+    "taban_model_metrikleri": {
+        "Accuracy": 0.8,
+        "Precision": 0.0,
+        "Recall": 0.0,
+        "F1 Score": 0.0
+    },
+    "karisiklik_matrisi": [
+        [
+            834,
+            766
+        ],
+        [
+            226,
+            174
+        ]
+    ],
+    "capraz_dogrulama_en_iyi_f1": 0.2889,
+    "test_orani": 0.2,
+    "rastgele_tohum": 42
+}
