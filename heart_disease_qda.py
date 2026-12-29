@@ -27,6 +27,8 @@ import sys
 import warnings
 from pathlib import Path
 
+import mlflow
+import mlflow.sklearn
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.discriminant_analysis import QuadraticDiscriminantAnalysis
@@ -263,7 +265,54 @@ def main():
     cikti.write_text(json.dumps(sonuc, indent=4, ensure_ascii=False), encoding="utf-8")
     print(f"Sonuçlar kaydedildi: {cikti.name}")
 
+    # ---------------- MLflow'a kayıt ----------------
+    mlflow_kaydet(model, model_parametreleri, metrikler, roc_auc,
+                  arama.best_score_, cikti)
+
     return model_parametreleri, metrikler
+
+
+def mlflow_kaydet(model, model_parametreleri, metrikler, roc_auc,
+                  cv_en_iyi_f1, json_yolu):
+    """
+    Eğitilen modeli, parametreleri ve metrikleri MLflow'a kaydeder.
+
+    MLflow her çalıştırmayı bir "run" (deneme) olarak saklar.
+    Run'lar bir "experiment" (deney) altında toplanır. Böylece farklı
+    algoritmaların / parametrelerin sonuçları yan yana karşılaştırılabilir.
+    """
+    # Kayıtlar bu deney adı altında toplanır (yoksa otomatik oluşturulur)
+    mlflow.set_experiment("Kalp Hastaligi Siniflandirma")
+
+    # "with" bloğu bitince run otomatik olarak kapanır
+    with mlflow.start_run(run_name="QDA"):
+        # 1) Parametreler -> MLflow arayüzünde "Parameters" bölümü
+        mlflow.log_param("algoritma", "Quadratic Discriminant Analysis")
+        mlflow.log_params(model_parametreleri)
+        mlflow.log_param("test_orani", TEST_ORANI)
+        mlflow.log_param("rastgele_tohum", RASTGELE_TOHUM)
+
+        # 2) Metrikler -> MLflow arayüzünde "Metrics" bölümü
+        mlflow.log_metrics(metrikler)
+        mlflow.log_metric("ROC AUC", float(roc_auc))
+        mlflow.log_metric("CV en iyi F1", float(cv_en_iyi_f1))
+
+        # 3) Dosyalar -> MLflow arayüzünde "Artifacts" bölümü
+        mlflow.log_artifact(str(json_yolu))
+
+        # 4) Modelin kendisi (ön işleme + QDA birlikte, tek Pipeline olarak)
+        #    Sonradan mlflow.sklearn.load_model(...) ile geri yüklenebilir.
+        #    MLflow modeli "skops" adlı güvenli formatta kaydediyor ve
+        #    tanımadığı tipleri reddediyor. Pipeline içindeki OrdinalEncoder
+        #    "numpy.dtype" tipini kullandığı için bu tipe izin veriyoruz
+        #    (numpy'nin standart veri tipi, güvenli).
+        mlflow.sklearn.log_model(
+            model,
+            name="model",
+            skops_trusted_types=["numpy.dtype"],
+        )
+
+        print("MLflow'a kaydedildi. Görmek için terminalde: mlflow ui")
 
 
 if __name__ == "__main__":
